@@ -1,7 +1,7 @@
-import type { EntryRow } from './types'
+import type { SeedEntryRow } from './types'
 
 // 示例数据：首次打开时播种，之后浏览器里的改动优先，重置才会回到这份。
-export const SEED_ROWS: Record<string, EntryRow[]> = {
+export const SEED_ROWS: Record<string, SeedEntryRow[]> = {
   "segment": [
     {
       "id": 1,

@@ -29,12 +29,12 @@ describe('跨模块业务约束', () => {
     expect(typeof overview).toBe('object')
   })
 
-  it('状态流转：草稿 → 提交确认 → 待确认', () => {
+  it('状态流转：草稿 → 提交确认 → 待确认', async () => {
     const firstModule = MODULES[0]
     const rows = listEntries(firstModule.key).items
     const draftRow = rows.find(r => r.status === '草稿')
     if (draftRow) {
-      const result = runAction(firstModule.key, Number(draftRow.id), '提交确认')
+      const result = await runAction(firstModule.key, Number(draftRow.id), '提交确认')
       expect(result.ok).toBe(true)
       const updated = listEntries(firstModule.key).items.find(r => Number(r.id) === Number(draftRow.id))
       expect(updated?.status).toBe('待确认')

@@ -94,15 +94,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import {
   createEntry,
   downloadEntries,
+  getEntry,
   listEntries,
   moduleMeta,
   runAction as applyAction,
 } from '@/api/local-service'
+import { subscribeStore } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -169,8 +171,21 @@ async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
-    if (!result.ok) throw new Error(result.message)
-    await reload()
+    if (!result.ok) {
+      // 被拒绝的动作不改动列表，只把拒绝原因（回执）展示出来。
+      errorMessage.value = result.message
+      return
+    }
+    // 只替换这一条记录，不重拉、不重渲染整张表（26000 行时差距尤其明显）。
+    const latest = getEntry(meta.key, Number(row.id))
+    if (latest) {
+      const position = rows.value.findIndex((item) => Number(item.id) === Number(row.id))
+      if (position >= 0) {
+        rows.value.splice(position, 1, latest)
+      } else {
+        rows.value = [...rows.value, latest]
+      }
+    }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
@@ -190,5 +205,14 @@ async function reload() {
   }
 }
 
+// 另一个页签（例如隐患页与维修页分屏）落盘后，本页同步最新状态，
+// 避免已确认记录被本页旧缓存覆盖回草稿。
+const unsubscribe = subscribeStore((moduleKey) => {
+  if (moduleKey === meta.key) {
+    void reload()
+  }
+})
+
 onMounted(reload)
+onUnmounted(unsubscribe)
 </script>
